@@ -516,6 +516,11 @@ main.practice{max-width:920px}
  .round .partTabs button,.exam .partTabs button{font-size:14px}
  .round .partTabs span{font-size:13px}
  .round .saveButton{font-size:14px}
+ .result .question>.row:last-child,.topic .question>.row:last-child{gap:8px}
+ .saveButton{flex-shrink:0}
+ .round .practiceActions small{overflow-wrap:anywhere}
+ .round .liveHead button{font-size:14px}
+ .round .partTabs button,.round .option,.criterion{touch-action:manipulation}
  .historyItem>.row:first-child{flex-wrap:wrap}
  .historyFilters button{padding-inline:12px;font-size:14px}
 }
@@ -531,6 +536,9 @@ main.practice{max-width:920px}
  .round .liveTitle small{font-size:12px}
  .round .practiceActions button{padding-inline:13px}
  .historyFilters button{padding-inline:8px}
+ .round .liveHead button{font-size:13px}
+ .sitehead .actions{gap:3px}
+ .sitehead .smallButton.quiet,.sitehead .smallButton{padding-inline:6px}
  .exam .partTabs button{font-size:12px}
  .exam .bottom button{padding-inline:7px}
  .subhead,.liveHead{flex-wrap:wrap}
@@ -812,7 +820,10 @@ function getItems(filter='all',lecture=0,savedOnly=false){
 function groupStats(items){
  return parts.map((_,k)=>{
   const all=items.filter(o=>part(o.j)===k),ready=all.filter(o=>o.status==='ready');
-  ready.sort((a,b)=>Number(!!b.s?.draft)-Number(!!a.s?.draft)||a.id-b.id);
+  ready.sort((a,b)=>{
+   const aTime=a.s?.draft?a.s.updated:'',bTime=b.s?.draft?b.s.updated:'';
+   return bTime.localeCompare(aTime)||a.id-b.id
+  });
   const missed=all.filter(o=>o.status==='missed'),mastered=all.length-ready.length-missed.length;
   return {all,ready,missed,mastered,left:all.length-mastered}
  })
@@ -834,9 +845,6 @@ function choosePart(groups,from){
 function launchPractice(filter='all',lecture=0){
  scope={filter,lecture};const groups=groupStats(contextItems()),k=choosePart(groups,lastPart);
  showPart(k<0?lastPart:k)
-}
-function moveOn(k){
- showPart(k)
 }
 function retryMisses(){
  const group=groupStats(contextItems())[lastPart];
@@ -1083,7 +1091,7 @@ function hubNav(current){
 }
 const plural=(n,word)=>n+' '+word+(n===1?'':'s');
 function circle(mastered,total){
- const pct=total?Math.round(100*mastered/total):0;
+ const pct=total?Math.floor(100*mastered/total):0;
  return `<div class="progressRing" aria-label="${pct}% mastered"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${pct} 100"/></svg><strong>${pct}%</strong><span>Mastered</span></div>`
 }
 function practiceHome(){
@@ -1136,7 +1144,7 @@ function collection(saved=false,k=-1){
   const label=latest?(status==='mastered'?'Mastered':'Retry')+' · '+earnedOn(id,latest)+'/'+max(j):'Exam · '+points(i,j)+'/'+max(j);
   return `<article class="question historyItem"><div class="row"><span class="eyebrow">${examName(i)} · Part ${parts[part(j)]} · ${code(j)}</span>${bookmark(id)}</div>
    <p>${esc(q.q)}</p>
-   <div class="row"><strong>${label}</strong>${points(i,j)<max(j)&&status!=='mastered'&&status==='ready'?btn(s.draft?'Resume':'Practise','one:'+id,'outline smallButton'):''}</div>
+   <div class="row"><strong>${label}</strong>${points(i,j)<max(j)&&status==='ready'?btn(s.draft?'Resume':'Practise','one:'+id,'outline smallButton'):''}</div>
    <details><summary>${latest?plural(s.tries.length,'practice attempt')+' and original answer':'Answer and explanation'}</summary>
     ${[...s.tries].reverse().map(t=>`<div class="attempt">${attemptSummary(o,t)}</div>`).join('')}
     ${questionReview(i,j,false,false)}</details></article>`
@@ -1464,8 +1472,8 @@ main.addEventListener('click',ev=>{
   case 'examTopics':topicFilter='exam'+cur;showTopics();break;
   case 'topic':detail(k);break;
   case 'practice':practiceHome();break;
-  case 'practicePart':scope={filter:'all',lecture:0};moveOn(k);break;
-  case 'switch':if(k!==lastPart)moveOn(k);break;
+  case 'practicePart':scope={filter:'all',lecture:0};showPart(k);break;
+  case 'switch':if(k!==lastPart)showPart(k);break;
   case 'one':scope={filter:'all',lecture:0};showPart(part(k%47),k);break;
   case 'bookmark':toggleBookmark(k,b);break;
   case 'history':collection(false,arg==null?-1:k);break;
